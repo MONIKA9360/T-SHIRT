@@ -13,7 +13,8 @@ import {
   Check, 
   ChevronRight,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Menu
 } from "lucide-react";
 
 interface Category {
@@ -49,6 +50,31 @@ interface StorefrontProps {
   categories: Category[];
 }
 
+const ProductImage = ({ product }: { product: Product }) => {
+  const [imgError, setImgError] = useState(false);
+  const hasImage = product.images && product.images.length > 0;
+
+  if (!hasImage || imgError) {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center bg-zinc-100 dark:bg-zinc-950">
+        <div className="h-28 w-28 rounded-2xl bg-zinc-200/80 shadow-md flex items-center justify-center border border-zinc-300 dark:bg-zinc-800 dark:border-zinc-700 mb-4 transition-transform group-hover:scale-105 duration-500">
+          <ShoppingBag className="h-10 w-10 text-zinc-500 dark:text-zinc-400" />
+        </div>
+        <span className="text-[10px] font-bold tracking-widest text-zinc-400 dark:text-zinc-500 uppercase">FABRIKS DESIGN</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={product.images[0]}
+      alt={product.name}
+      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+      onError={() => setImgError(true)}
+    />
+  );
+};
+
 export default function Storefront({ initialProducts, categories }: StorefrontProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -56,6 +82,7 @@ export default function Storefront({ initialProducts, categories }: StorefrontPr
   const [wishlist, setWishlist] = useState<Product[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSize, setActiveSize] = useState<Record<string, string>>({});
   const [activeColor, setActiveColor] = useState<Record<string, string>>({});
   const [notification, setNotification] = useState<string | null>(null);
@@ -163,7 +190,15 @@ export default function Storefront({ initialProducts, categories }: StorefrontPr
       {/* Navigation Header */}
       <header className="sticky top-0 z-40 bg-white/70 backdrop-blur-md border-b border-zinc-200/80 transition-all dark:bg-zinc-950/70 dark:border-zinc-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 md:gap-8">
+            {/* Mobile Menu Toggle */}
+            <button 
+              className="md:hidden p-1 -ml-1 text-zinc-600 dark:text-zinc-400"
+              onClick={() => setIsMobileMenuOpen(true)}
+            >
+              <Menu className="h-6 w-6" />
+            </button>
+
             {/* Logo */}
             <a href="#" className="text-xl font-bold tracking-widest text-black dark:text-white uppercase flex items-center gap-1.5">
               <span>FABRIKS</span>
@@ -354,16 +389,9 @@ export default function Storefront({ initialProducts, categories }: StorefrontPr
                     <Heart className="h-4.5 w-4.5 fill-current" />
                   </button>
 
-                  {/* Image Placeholder Frame */}
-                  <div className="relative aspect-[4/5] bg-zinc-100 flex items-center justify-center p-8 overflow-hidden dark:bg-zinc-950">
-                    {/* Visual pattern representing clothing */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/20 to-zinc-200/10 dark:from-indigo-950/10 dark:to-zinc-900/10"></div>
-                    <div className="z-10 flex flex-col items-center justify-center text-center">
-                      <div className="h-28 w-28 rounded-2xl bg-zinc-200/80 shadow-md flex items-center justify-center border border-zinc-300 dark:bg-zinc-800 dark:border-zinc-700 mb-4 transition-transform group-hover:scale-105 duration-500">
-                        <ShoppingBag className="h-10 w-10 text-zinc-500 dark:text-zinc-400" />
-                      </div>
-                      <span className="text-[10px] font-bold tracking-widest text-zinc-400 dark:text-zinc-500 uppercase">FABRIKS DESIGN</span>
-                    </div>
+                  {/* Product Image */}
+                  <div className="relative aspect-[4/5] bg-zinc-100 overflow-hidden dark:bg-zinc-950">
+                    <ProductImage product={product} />
                   </div>
 
                   {/* Product Details */}
@@ -589,6 +617,44 @@ export default function Storefront({ initialProducts, categories }: StorefrontPr
                     </div>
                   ))
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Menu Drawer */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden md:hidden">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity" onClick={() => setIsMobileMenuOpen(false)}></div>
+          
+          <div className="absolute inset-y-0 left-0 max-w-xs w-full flex">
+            <div className="w-full bg-white shadow-2xl flex flex-col dark:bg-zinc-900 animate-in slide-in-from-left duration-300">
+              {/* Header */}
+              <div className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                <span className="text-xl font-bold tracking-widest uppercase">FABRIKS</span>
+                <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <div className="flex flex-col p-6 space-y-6">
+                <button 
+                  onClick={() => { setSelectedCategory("all"); setIsMobileMenuOpen(false); }}
+                  className={`text-left text-lg font-medium transition-colors ${selectedCategory === "all" ? "text-indigo-600" : "text-zinc-700 dark:text-zinc-300"}`}
+                >
+                  Shop All
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => { setSelectedCategory(cat.slug); setIsMobileMenuOpen(false); }}
+                    className={`text-left text-lg font-medium transition-colors ${selectedCategory === cat.slug ? "text-indigo-600" : "text-zinc-700 dark:text-zinc-300"}`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
